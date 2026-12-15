@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("FleetPulse.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+5fcc61741583ee025ee6ffd5036bace0aac6b577")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+a7b3ccc20a726a98ffb5169b6bda0cb8ffaf65b0")]
 [assembly: System.Reflection.AssemblyProductAttribute("FleetPulse.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("FleetPulse.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
