@@ -30,7 +30,7 @@ import { FleetApiService } from '../../services/fleet-api.service';
         <div>
           <h1>Work Orders</h1>
           <p class="subtitle">
-            Create maintenance orders, track parts & labor, and manage shop lifecycle
+            Create maintenance orders, track parts &amp; labor, and manage shop lifecycle
           </p>
         </div>
         <button class="btn btn-primary" (click)="toggleForm()">
@@ -101,7 +101,7 @@ import { FleetApiService } from '../../services/fleet-api.service';
           <!-- Dynamic FormArray: Parts & Labor Line Items -->
           <div class="line-items-section">
             <div class="line-items-header">
-              <h3>Parts & Labor Line Items</h3>
+              <h3>Parts &amp; Labor Line Items</h3>
               <button
                 type="button"
                 class="btn btn-secondary btn-sm"
@@ -179,19 +179,43 @@ import { FleetApiService } from '../../services/fleet-api.service';
         </form>
       }
 
-      <!-- Status Filter -->
+      <!-- Status, Priority & Vehicle Filters -->
       <div class="card filter-bar">
-        <label class="filter-label">Filter by Status:</label>
+        <label class="filter-label">Filters:</label>
+
         <select
           class="input"
           [ngModel]="statusFilter()"
           (ngModelChange)="onStatusFilterChange($event)"
         >
-          <option value="">All Work Orders</option>
+          <option value="">All Statuses</option>
           <option value="Open">Open</option>
           <option value="InProgress">In Progress</option>
           <option value="Completed">Completed</option>
           <option value="Cancelled">Cancelled</option>
+        </select>
+
+        <select
+          class="input"
+          [ngModel]="priorityFilter()"
+          (ngModelChange)="onPriorityFilterChange($event)"
+        >
+          <option value="">All Priorities</option>
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+          <option value="Critical">Critical</option>
+        </select>
+
+        <select
+          class="input"
+          [ngModel]="vehicleFilter()"
+          (ngModelChange)="onVehicleFilterChange($event)"
+        >
+          <option [ngValue]="null">All Vehicles</option>
+          @for (v of vehicles(); track v.id) {
+            <option [ngValue]="v.id">{{ v.assetCode }} ({{ v.make }} {{ v.model }})</option>
+          }
         </select>
       </div>
 
@@ -211,7 +235,7 @@ import { FleetApiService } from '../../services/fleet-api.service';
                 </div>
                 <p class="subtitle">
                   <strong>{{ wo.vehicleAssetCode }}</strong> ({{ wo.vehicleDisplayName }})
-                  • Odometer: {{ wo.odometerAtServiceKm | number }} km
+                  &bull; Odometer: {{ wo.odometerAtServiceKm | number }} km
                 </p>
               </div>
 
@@ -235,13 +259,13 @@ import { FleetApiService } from '../../services/fleet-api.service';
             <!-- Line Items Table -->
             <table class="data-table compact-table">
               <thead>
-                <tr>
-                  <th>Type</th>
-                  <th>Description</th>
-                  <th>Qty</th>
-                  <th>Unit Cost</th>
-                  <th>Line Total</th>
-                </tr>
+              <tr>
+                <th>Type</th>
+                <th>Description</th>
+                <th>Qty</th>
+                <th>Unit Cost</th>
+                <th>Line Total</th>
+              </tr>
               </thead>
               <tbody>
                 @for (li of wo.lineItems; track li.id) {
@@ -277,7 +301,7 @@ import { FleetApiService } from '../../services/fleet-api.service';
                     class="btn btn-primary btn-sm"
                     (click)="changeStatus(wo, 'Completed', true)"
                   >
-                    Complete & Reset PM
+                    Complete &amp; Reset PM
                   </button>
                   <button
                     class="btn btn-secondary btn-sm"
@@ -309,7 +333,12 @@ export class WorkOrdersComponent implements OnInit {
 
   workOrders = signal<WorkOrder[]>([]);
   vehicles = signal<VehicleSummary[]>([]);
+
+  // Filter signals
   statusFilter = signal<WorkOrderStatus | ''>('');
+  priorityFilter = signal<WorkOrderPriority | ''>('');
+  vehicleFilter = signal<number | null>(null);
+
   showForm = signal(false);
   loading = signal(false);
   submitting = signal(false);
@@ -381,6 +410,16 @@ export class WorkOrdersComponent implements OnInit {
     this.loadWorkOrders();
   }
 
+  onPriorityFilterChange(priority: WorkOrderPriority | ''): void {
+    this.priorityFilter.set(priority);
+    this.loadWorkOrders();
+  }
+
+  onVehicleFilterChange(vehicleId: number | null): void {
+    this.vehicleFilter.set(vehicleId);
+    this.loadWorkOrders();
+  }
+
   loadVehicles(): void {
     this.api.getVehicles({ page: 1, pageSize: 50 }).subscribe((res) => {
       this.vehicles.set(res.items);
@@ -391,16 +430,22 @@ export class WorkOrdersComponent implements OnInit {
     this.loading.set(true);
     this.errorMessage.set(null);
 
-    this.api.getWorkOrders(this.statusFilter()).subscribe({
-      next: (list) => {
-        this.workOrders.set(list);
-        this.loading.set(false);
-      },
-      error: () => {
-        this.errorMessage.set('Failed to load work orders.');
-        this.loading.set(false);
-      },
-    });
+    this.api
+      .getWorkOrders({
+        status: this.statusFilter(),
+        priority: this.priorityFilter(),
+        vehicleId: this.vehicleFilter(),
+      })
+      .subscribe({
+        next: (list) => {
+          this.workOrders.set(list);
+          this.loading.set(false);
+        },
+        error: () => {
+          this.errorMessage.set('Failed to load work orders.');
+          this.loading.set(false);
+        },
+      });
   }
 
   onSubmit(): void {

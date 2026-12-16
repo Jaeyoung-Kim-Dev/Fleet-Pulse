@@ -2,15 +2,17 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
+  AddFuelLogResponse,
   CreateFuelLogPayload,
   CreateVehiclePayload,
   CreateWorkOrderPayload,
   DashboardSummary,
   FuelType,
-  PagedResult,
+  PagedResult, VehicleDetail,
   VehicleStatus,
   VehicleSummary,
   WorkOrder,
+  WorkOrderPriority,
   WorkOrderStatus,
 } from '../models/fleet.models';
 
@@ -21,6 +23,12 @@ export interface VehicleQueryFilters {
   pmDueOnly?: boolean;
   page?: number;
   pageSize?: number;
+}
+
+export interface WorkOrderQueryFilters {
+  status?: WorkOrderStatus | '';
+  priority?: WorkOrderPriority | '';
+  vehicleId?: number | null;
 }
 
 @Injectable({
@@ -38,6 +46,10 @@ export class FleetApiService {
 
   getDashboardSummary(): Observable<DashboardSummary> {
     return this.http.get<DashboardSummary>(`${this.apiUrl}/dashboard/summary`);
+  }
+
+  getVehicle(id: number): Observable<VehicleDetail> {
+    return this.http.get<VehicleDetail>(`${this.apiUrl}/vehicles/${id}`);
   }
 
   getVehicles(filters: VehicleQueryFilters): Observable<PagedResult<VehicleSummary>> {
@@ -65,22 +77,26 @@ export class FleetApiService {
     return this.http.post<VehicleSummary>(`${this.apiUrl}/vehicles`, payload);
   }
 
-  addFuelLog(vehicleId: number, payload: CreateFuelLogPayload): Observable<{
-    fuelLogId: number;
-    updatedOdometerKm: number;
-    isPmDue: boolean;
-  }> {
-    return this.http.post<{
-      fuelLogId: number;
-      updatedOdometerKm: number;
-      isPmDue: boolean;
-    }>(`${this.apiUrl}/vehicles/${vehicleId}/fuel-logs`, payload);
+  addFuelLog(
+    vehicleId: number,
+    payload: CreateFuelLogPayload
+  ): Observable<AddFuelLogResponse> {
+    return this.http.post<AddFuelLogResponse>(
+      `${this.apiUrl}/vehicles/${vehicleId}/fuel-logs`,
+      payload
+    );
   }
 
-  getWorkOrders(status?: WorkOrderStatus | ''): Observable<WorkOrder[]> {
+  getWorkOrders(filters: WorkOrderQueryFilters = {}): Observable<WorkOrder[]> {
     let params = new HttpParams();
-    if (status) {
-      params = params.set('status', status);
+    if (filters.status) {
+      params = params.set('status', filters.status);
+    }
+    if (filters.priority) {
+      params = params.set('priority', filters.priority);
+    }
+    if (filters.vehicleId) {
+      params = params.set('vehicleId', String(filters.vehicleId));
     }
     return this.http.get<WorkOrder[]>(`${this.apiUrl}/workorders`, { params });
   }

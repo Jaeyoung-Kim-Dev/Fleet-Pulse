@@ -245,12 +245,17 @@ import { FleetApiService, VehicleQueryFilters } from '../../services/fleet-api.s
               <th>Status</th>
               <th>PM Status</th>
               <th>Open WOs</th>
+              <th>Action</th>
             </tr>
             </thead>
             <tbody>
               @for (v of vehicles(); track v.id) {
                 <tr>
-                  <td><strong>{{ v.assetCode }}</strong></td>
+                  <td>
+                    <a [routerLink]="['/vehicles', v.id]" class="link-code">
+                      <strong>{{ v.assetCode }}</strong>
+                    </a>
+                  </td>
                   <td>{{ v.year }} {{ v.make }} {{ v.model }}</td>
                   <td><span class="badge badge-neutral">{{ v.fuelType }}</span></td>
                   <td>{{ v.currentOdometerKm | number }} km</td>
@@ -272,10 +277,39 @@ import { FleetApiService, VehicleQueryFilters } from '../../services/fleet-api.s
                     }
                   </td>
                   <td>{{ v.openWorkOrderCount }}</td>
+                  <td>
+                    <a [routerLink]="['/vehicles', v.id]" class="btn btn-secondary btn-sm">
+                      Details / Fuel
+                    </a>
+                  </td>
                 </tr>
               }
             </tbody>
           </table>
+
+          @if (totalCount() > 0) {
+            <div class="pagination-bar">
+              <span class="subtitle">
+                Showing {{ vehicles().length }} of {{ totalCount() }} vehicles (Page {{ page() }} of {{ totalPages() }})
+              </span>
+              <div style="display: flex; gap: 8px;">
+                <button
+                  class="btn btn-secondary btn-sm"
+                  [disabled]="page() <= 1"
+                  (click)="changePage(page() - 1)"
+                >
+                  Previous
+                </button>
+                <button
+                  class="btn btn-secondary btn-sm"
+                  [disabled]="page() >= totalPages()"
+                  (click)="changePage(page() + 1)"
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          }
         }
       </div>
     </div>
@@ -300,6 +334,12 @@ export class DashboardComponent implements OnInit {
   fuelType = signal<FuelType | ''>('');
   status = signal<VehicleStatus | ''>('');
   pmDueOnly = signal(false);
+
+  // Pagination signals
+  page = signal(1);
+  readonly pageSize = 10;
+  totalCount = signal(0);
+  totalPages = signal(1);
 
   vehicleForm: FormGroup = this.fb.group({
     assetCode: ['', [Validators.required, Validators.maxLength(32)]],
@@ -327,6 +367,8 @@ export class DashboardComponent implements OnInit {
       .subscribe({
         next: (res) => {
           this.vehicles.set(res.items);
+          this.totalCount.set(res.totalCount);
+          this.totalPages.set(Math.max(1, res.totalPages));
           this.loading.set(false);
         },
         error: () => this.loading.set(false),
@@ -357,7 +399,8 @@ export class DashboardComponent implements OnInit {
     this.errorMessage.set(null);
 
     const raw = this.vehicleForm.getRawValue();
-    const hasPmSchedule = Boolean(raw.defaultPmTaskName?.trim()) && raw.defaultPmIntervalKm != null;
+    const hasPmSchedule =
+      Boolean(raw.defaultPmTaskName?.trim()) && raw.defaultPmIntervalKm != null;
 
     const payload: CreateVehiclePayload = {
       assetCode: raw.assetCode.trim(),
@@ -375,6 +418,7 @@ export class DashboardComponent implements OnInit {
         this.submitting.set(false);
         this.showAddForm.set(false);
         this.resetVehicleForm();
+        this.page.set(1);
         this.loadSummary();
         this.triggerFetch();
       },
@@ -400,21 +444,31 @@ export class DashboardComponent implements OnInit {
 
   onSearchChange(value: string): void {
     this.search.set(value);
+    this.page.set(1);
     this.triggerFetch();
   }
 
   onFuelTypeChange(value: FuelType | ''): void {
     this.fuelType.set(value);
+    this.page.set(1);
     this.triggerFetch();
   }
 
   onStatusChange(value: VehicleStatus | ''): void {
     this.status.set(value);
+    this.page.set(1);
     this.triggerFetch();
   }
 
   onPmDueToggle(value: boolean): void {
     this.pmDueOnly.set(value);
+    this.page.set(1);
+    this.triggerFetch();
+  }
+
+  changePage(nextPage: number): void {
+    if (nextPage < 1 || nextPage > this.totalPages()) return;
+    this.page.set(nextPage);
     this.triggerFetch();
   }
 
@@ -424,8 +478,8 @@ export class DashboardComponent implements OnInit {
       fuelType: this.fuelType(),
       status: this.status(),
       pmDueOnly: this.pmDueOnly(),
-      page: 1,
-      pageSize: 20,
+      page: this.page(),
+      pageSize: this.pageSize,
     });
   }
 }
