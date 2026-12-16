@@ -11,7 +11,9 @@ Designed to model real-world municipal and commercial fleet workflows: mixed-fue
 
 ## Screenshots
 <img width="1218" height="1029" alt="Screenshot 2026-12-15 at 11 39 06 PM" src="https://github.com/user-attachments/assets/6e70cb0d-1708-4004-a449-14ed946691fb" />
+
 <img width="1204" height="1028" alt="Screenshot 2026-12-15 at 11 39 48 PM" src="https://github.com/user-attachments/assets/97dbf2f3-de37-4c07-8840-fb6890159dc1" />
+
 <img width="1229" height="1024" alt="Screenshot 2026-12-15 at 11 39 34 PM" src="https://github.com/user-attachments/assets/586b33a3-2cf1-4422-846b-1f17c00b53f3" />
 
 ## Key Features
