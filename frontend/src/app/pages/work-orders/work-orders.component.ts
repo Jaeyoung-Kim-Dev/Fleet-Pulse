@@ -19,11 +19,12 @@ import {
   WorkOrderStatus,
 } from '../../models/fleet.models';
 import { FleetApiService } from '../../services/fleet-api.service';
+import { StatusLabelPipe } from '../../pipes/status-label.pipe';
 
 @Component({
   selector: 'app-work-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, StatusLabelPipe],
   template: `
     <div class="page">
       <div class="page-header">
@@ -247,7 +248,7 @@ import { FleetApiService } from '../../services/fleet-api.service';
                   [class.badge-green]="wo.status === 'Completed'"
                   [class.badge-red]="wo.status === 'Cancelled'"
                 >
-                  {{ wo.status }}
+                  {{ wo.status | statusLabel }}
                 </span>
               </div>
             </div>
