@@ -84,3 +84,55 @@ export interface CreateFuelLogPayload {
   totalCost: number;
   stationName: string;
 }
+
+export interface CreateVehiclePayload {
+  assetCode: string;
+  make: string;
+  model: string;
+  year: number;
+  fuelType: FuelType;
+  currentOdometerKm: number;
+  defaultPmTaskName?: string | null;
+  defaultPmIntervalKm?: number | null;
+}
+
+export interface PmSchedule {
+  id: number;
+  taskName: string;
+  intervalKm: number;
+  lastCompletedOdometerKm: number;
+  nextDueOdometerKm: number;
+  isDue: boolean;
+  lastCompletedAt: string | null;
+}
+
+export interface FuelLog {
+  id: number;
+  loggedAt: string;
+  odometerKm: number;
+  quantity: number;
+  totalCost: number;
+  stationName: string;
+}
+
+export interface VehicleDetail {
+  id: number;
+  assetCode: string;
+  make: string;
+  model: string;
+  year: number;
+  fuelType: FuelType;
+  currentOdometerKm: number;
+  status: VehicleStatus;
+  createdAt: string;
+  pmSchedules: PmSchedule[];
+  recentFuelLogs: FuelLog[];
+}
+
+export interface AddFuelLogResponse {
+  fuelLogId: number;
+  updatedOdometerKm: number;
+  isPmDue: boolean;
+}
+
+
