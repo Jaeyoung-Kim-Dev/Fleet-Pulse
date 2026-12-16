@@ -4,10 +4,12 @@ A full-stack Enterprise Asset Management (EAM) & Fleet Maintenance web applicati
 
 Designed to model real-world municipal and commercial fleet workflows: mixed-fuel asset tracking (EV, Diesel, Gas, Hybrid), automated odometer-based Preventive Maintenance (PM) alerts, dynamic Parts/Labor Work Orders, transactional vehicle status lifecycles, and optimistic concurrency control.
 
-> **Live Demo:** `[Azure Static Web Apps URL]`  
-> **API Swagger Docs:** `[Azure App Service URL]/swagger`
+> **Live Demo:** https://purple-stone-0cca85a1e.3.azurestaticapps.net/  
+> **API Swagger Docs:** https://fleet-pulse-g6fze5e4f4gzhvd6.westus3-01.azurewebsites.net/swagger/index.html
 
 ---
+
+## Screenshots
 
 ## Key Features
 
