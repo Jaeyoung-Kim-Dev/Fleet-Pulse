@@ -33,7 +33,7 @@ export class FleetApiService {
   private readonly apiUrl =
     window.location.hostname === 'localhost'
       ? 'http://localhost:5065/api'
-      : 'https://fleet-pulse.azurewebsites.net/api';
+      : 'https://fleet-pulse-g6fze5e4f4gzhvd6.westus3-01.azurewebsites.net/api';
 
   getDashboardSummary(): Observable<DashboardSummary> {
     return this.http.get<DashboardSummary>(`${this.apiUrl}/dashboard/summary`);
