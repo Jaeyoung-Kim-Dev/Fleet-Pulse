@@ -1,10 +1,18 @@
 import { CommonModule } from '@angular/common';
+import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormsModule } from '@angular/forms';
+import {
+  FormBuilder,
+  FormGroup,
+  FormsModule,
+  ReactiveFormsModule,
+  Validators,
+} from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subject, debounceTime, switchMap, tap } from 'rxjs';
 import {
+  CreateVehiclePayload,
   DashboardSummary,
   FuelType,
   VehicleStatus,
@@ -15,7 +23,7 @@ import { FleetApiService, VehicleQueryFilters } from '../../services/fleet-api.s
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
   template: `
     <div class="page">
       <div class="page-header">
@@ -23,8 +31,133 @@ import { FleetApiService, VehicleQueryFilters } from '../../services/fleet-api.s
           <h1>Fleet Operations Dashboard</h1>
           <p class="subtitle">Real-time vehicle availability, preventive maintenance alerts, and work orders</p>
         </div>
-        <a routerLink="/work-orders" class="btn btn-primary">+ Manage Work Orders</a>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn btn-secondary" (click)="toggleAddForm()">
+            {{ showAddForm() ? 'Close Form' : '+ Add Vehicle' }}
+          </button>
+          <a routerLink="/work-orders" class="btn btn-primary">+ Manage Work Orders</a>
+        </div>
       </div>
+
+      <!-- Error Banner (e.g., duplicate Asset Code 409 Conflict) -->
+      @if (errorMessage(); as err) {
+        <div class="alert-banner">
+          <span>{{ err }}</span>
+          <button class="btn btn-secondary btn-sm" (click)="errorMessage.set(null)">
+            Dismiss
+          </button>
+        </div>
+      }
+
+      <!-- Reactive Form for Registering a New Vehicle -->
+      @if (showAddForm()) {
+        <form [formGroup]="vehicleForm" (ngSubmit)="onCreateVehicle()" class="card form-card">
+          <h2 class="section-title">Register New Fleet Vehicle</h2>
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label>Asset Code *</label>
+              <input
+                type="text"
+                class="input"
+                formControlName="assetCode"
+                placeholder="e.g., CAL-EV-405"
+              />
+            </div>
+
+            <div class="form-field">
+              <label>Fuel Type *</label>
+              <select class="input" formControlName="fuelType">
+                <option value="EV">EV</option>
+                <option value="Diesel">Diesel</option>
+                <option value="Gas">Gas</option>
+                <option value="Hybrid">Hybrid</option>
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label>Make *</label>
+              <input
+                type="text"
+                class="input"
+                formControlName="make"
+                placeholder="e.g., Ford"
+              />
+            </div>
+
+            <div class="form-field">
+              <label>Model *</label>
+              <input
+                type="text"
+                class="input"
+                formControlName="model"
+                placeholder="e.g., F-150 Lightning"
+              />
+            </div>
+
+            <div class="form-field">
+              <label>Model Year *</label>
+              <input
+                type="number"
+                class="input"
+                formControlName="year"
+                min="1990"
+                max="2030"
+              />
+            </div>
+
+            <div class="form-field">
+              <label>Current Odometer (km) *</label>
+              <input
+                type="number"
+                class="input"
+                formControlName="currentOdometerKm"
+                min="0"
+              />
+            </div>
+
+            <div class="form-field">
+              <label>Default PM Schedule Task (Optional)</label>
+              <input
+                type="text"
+                class="input"
+                formControlName="defaultPmTaskName"
+                placeholder="e.g., Standard 10,000km Inspection"
+              />
+            </div>
+
+            <div class="form-field">
+              <label>PM Interval (km, Optional)</label>
+              <input
+                type="number"
+                class="input"
+                formControlName="defaultPmIntervalKm"
+                min="1000"
+                max="100000"
+                placeholder="e.g., 10000"
+              />
+            </div>
+          </div>
+
+          <div class="form-footer">
+            <span class="subtitle">
+              New vehicles start in <strong>Active</strong> status.
+            </span>
+            <div class="form-actions">
+              <button type="button" class="btn btn-secondary" (click)="toggleAddForm()">
+                Cancel
+              </button>
+              <button
+                type="submit"
+                class="btn btn-primary"
+                [disabled]="vehicleForm.invalid || submitting()"
+              >
+                {{ submitting() ? 'Registering...' : 'Register Vehicle' }}
+              </button>
+            </div>
+          </div>
+        </form>
+      }
 
       <!-- KPI Cards -->
       @if (summary(); as kpi) {
@@ -104,15 +237,15 @@ import { FleetApiService, VehicleQueryFilters } from '../../services/fleet-api.s
         } @else {
           <table class="data-table">
             <thead>
-              <tr>
-                <th>Asset Code</th>
-                <th>Vehicle</th>
-                <th>Fuel</th>
-                <th>Odometer</th>
-                <th>Status</th>
-                <th>PM Status</th>
-                <th>Open WOs</th>
-              </tr>
+            <tr>
+              <th>Asset Code</th>
+              <th>Vehicle</th>
+              <th>Fuel</th>
+              <th>Odometer</th>
+              <th>Status</th>
+              <th>PM Status</th>
+              <th>Open WOs</th>
+            </tr>
             </thead>
             <tbody>
               @for (v of vehicles(); track v.id) {
@@ -150,17 +283,34 @@ import { FleetApiService, VehicleQueryFilters } from '../../services/fleet-api.s
 })
 export class DashboardComponent implements OnInit {
   private readonly api = inject(FleetApiService);
+  private readonly fb = inject(FormBuilder);
 
   // Reactive state powered by Angular Signals
   summary = signal<DashboardSummary | null>(null);
   vehicles = signal<VehicleSummary[]>([]);
   loading = signal(false);
 
+  // Vehicle registration form state
+  showAddForm = signal(false);
+  submitting = signal(false);
+  errorMessage = signal<string | null>(null);
+
   // Filter signals
   search = signal('');
   fuelType = signal<FuelType | ''>('');
   status = signal<VehicleStatus | ''>('');
   pmDueOnly = signal(false);
+
+  vehicleForm: FormGroup = this.fb.group({
+    assetCode: ['', [Validators.required, Validators.maxLength(32)]],
+    make: ['', [Validators.required, Validators.maxLength(50)]],
+    model: ['', [Validators.required, Validators.maxLength(50)]],
+    year: [new Date().getFullYear(), [Validators.required, Validators.min(1990), Validators.max(2030)]],
+    fuelType: ['EV' as FuelType, Validators.required],
+    currentOdometerKm: [0, [Validators.required, Validators.min(0), Validators.max(2_000_000)]],
+    defaultPmTaskName: ['', [Validators.maxLength(120)]],
+    defaultPmIntervalKm: [null, [Validators.min(1000), Validators.max(100_000)]],
+  });
 
   // RxJS stream for debounced, auto-cancelled API searches
   private readonly filterTrigger$ = new Subject<VehicleQueryFilters>();
@@ -184,8 +334,68 @@ export class DashboardComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    this.api.getDashboardSummary().subscribe((kpi) => this.summary.set(kpi));
+    this.loadSummary();
     this.triggerFetch();
+  }
+
+  loadSummary(): void {
+    this.api.getDashboardSummary().subscribe((kpi) => this.summary.set(kpi));
+  }
+
+  toggleAddForm(): void {
+    this.showAddForm.update((open) => !open);
+    this.errorMessage.set(null);
+  }
+
+  onCreateVehicle(): void {
+    if (this.vehicleForm.invalid) {
+      this.vehicleForm.markAllAsTouched();
+      return;
+    }
+
+    this.submitting.set(true);
+    this.errorMessage.set(null);
+
+    const raw = this.vehicleForm.getRawValue();
+    const hasPmSchedule = Boolean(raw.defaultPmTaskName?.trim()) && raw.defaultPmIntervalKm != null;
+
+    const payload: CreateVehiclePayload = {
+      assetCode: raw.assetCode.trim(),
+      make: raw.make.trim(),
+      model: raw.model.trim(),
+      year: Number(raw.year),
+      fuelType: raw.fuelType,
+      currentOdometerKm: Number(raw.currentOdometerKm),
+      defaultPmTaskName: hasPmSchedule ? raw.defaultPmTaskName.trim() : null,
+      defaultPmIntervalKm: hasPmSchedule ? Number(raw.defaultPmIntervalKm) : null,
+    };
+
+    this.api.createVehicle(payload).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.showAddForm.set(false);
+        this.resetVehicleForm();
+        this.loadSummary();
+        this.triggerFetch();
+      },
+      error: (err: HttpErrorResponse) => {
+        this.submitting.set(false);
+        this.errorMessage.set(err.error?.message || 'Failed to register vehicle.');
+      },
+    });
+  }
+
+  private resetVehicleForm(): void {
+    this.vehicleForm.reset({
+      assetCode: '',
+      make: '',
+      model: '',
+      year: new Date().getFullYear(),
+      fuelType: 'EV',
+      currentOdometerKm: 0,
+      defaultPmTaskName: '',
+      defaultPmIntervalKm: null,
+    });
   }
 
   onSearchChange(value: string): void {

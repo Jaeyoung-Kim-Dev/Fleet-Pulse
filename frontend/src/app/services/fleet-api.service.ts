@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   CreateFuelLogPayload,
+  CreateVehiclePayload,
   CreateWorkOrderPayload,
   DashboardSummary,
   FuelType,
@@ -58,6 +59,10 @@ export class FleetApiService {
     }
 
     return this.http.get<PagedResult<VehicleSummary>>(`${this.apiUrl}/vehicles`, { params });
+  }
+
+  createVehicle(payload: CreateVehiclePayload): Observable<VehicleSummary> {
+    return this.http.post<VehicleSummary>(`${this.apiUrl}/vehicles`, payload);
   }
 
   addFuelLog(vehicleId: number, payload: CreateFuelLogPayload): Observable<{

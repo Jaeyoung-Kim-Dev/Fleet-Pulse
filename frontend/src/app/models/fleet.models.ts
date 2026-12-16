@@ -84,3 +84,15 @@ export interface CreateFuelLogPayload {
   totalCost: number;
   stationName: string;
 }
+
+export interface CreateVehiclePayload {
+  assetCode: string;
+  make: string;
+  model: string;
+  year: number;
+  fuelType: FuelType;
+  currentOdometerKm: number;
+  defaultPmTaskName?: string | null;
+  defaultPmIntervalKm?: number | null;
+}
+
