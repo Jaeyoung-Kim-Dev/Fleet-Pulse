@@ -30,7 +30,10 @@ export class FleetApiService {
   private readonly http = inject(HttpClient);
 
   // Update the port number to match your local .NET backend (launchSettings.json)
-  private readonly apiUrl = 'http://localhost:5065/api';
+  private readonly apiUrl =
+    window.location.hostname === 'localhost'
+      ? 'http://localhost:5065/api'
+      : 'https://fleet-pulse.azurewebsites.net/api';
 
   getDashboardSummary(): Observable<DashboardSummary> {
     return this.http.get<DashboardSummary>(`${this.apiUrl}/dashboard/summary`);
