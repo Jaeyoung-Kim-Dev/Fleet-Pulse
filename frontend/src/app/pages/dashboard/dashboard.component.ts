@@ -19,11 +19,12 @@ import {
   VehicleSummary,
 } from '../../models/fleet.models';
 import { FleetApiService, VehicleQueryFilters } from '../../services/fleet-api.service';
+import { StatusLabelPipe } from '../../pipes/status-label.pipe';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, FormsModule, ReactiveFormsModule, RouterLink, StatusLabelPipe],
   template: `
     <div class="page">
       <div class="page-header">
@@ -266,7 +267,7 @@ import { FleetApiService, VehicleQueryFilters } from '../../services/fleet-api.s
                       [class.badge-amber]="v.status === 'InShop'"
                       [class.badge-red]="v.status === 'OutOfService'"
                     >
-                      {{ v.status }}
+                      {{ v.status | statusLabel }}
                     </span>
                   </td>
                   <td>

@@ -14,11 +14,12 @@ import {
   WorkOrder,
 } from '../../models/fleet.models';
 import { FleetApiService } from '../../services/fleet-api.service';
+import { StatusLabelPipe } from '../../pipes/status-label.pipe';
 
 @Component({
   selector: 'app-vehicle-detail',
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, RouterLink],
+  imports: [CommonModule, ReactiveFormsModule, RouterLink, StatusLabelPipe],
   template: `
     <div class="page">
       <div class="page-header">
@@ -33,7 +34,7 @@ import { FleetApiService } from '../../services/fleet-api.service';
                 [class.badge-amber]="v.status === 'InShop'"
                 [class.badge-red]="v.status === 'OutOfService'"
               >
-                {{ v.status }}
+                {{ v.status | statusLabel }}
               </span>
               <span class="badge badge-neutral">{{ v.fuelType }}</span>
             </div>
@@ -249,7 +250,7 @@ import { FleetApiService } from '../../services/fleet-api.service';
                         [class.badge-green]="wo.status === 'Completed'"
                         [class.badge-red]="wo.status === 'Cancelled'"
                       >
-                        {{ wo.status }}
+                        {{ wo.status | statusLabel }}
                       </span>
                     </td>
                     <td>{{ wo.odometerAtServiceKm | number }} km</td>
