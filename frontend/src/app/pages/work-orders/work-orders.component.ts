@@ -222,7 +222,12 @@ import { StatusLabelPipe } from '../../pipes/status-label.pipe';
 
       <!-- Work Orders List -->
       @if (loading()) {
-        <div class="card"><p class="empty-state">Loading work orders...</p></div>
+        <div class="card">
+          <p class="empty-state">
+            Loading work orders...<br />
+            <small>Hosted on Azure Free Tier — initial load may take 15–30 seconds while the backend and SQL Database wake up.</small>
+          </p>
+        </div>
       } @else if (workOrders().length === 0) {
         <div class="card"><p class="empty-state">No work orders found.</p></div>
       } @else {

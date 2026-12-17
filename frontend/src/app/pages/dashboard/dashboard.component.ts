@@ -232,7 +232,10 @@ import { StatusLabelPipe } from '../../pipes/status-label.pipe';
       <!-- Vehicles Table -->
       <div class="card">
         @if (loading()) {
-          <p class="empty-state">Loading fleet vehicles...</p>
+          <p class="empty-state">
+            Loading fleet vehicles...<br />
+            <small>Hosted on Azure Free Tier — initial load may take 15–30 seconds while the backend and SQL Database wake up.</small>
+          </p>
         } @else if (vehicles().length === 0) {
           <p class="empty-state">No vehicles match the selected filters.</p>
         } @else {
