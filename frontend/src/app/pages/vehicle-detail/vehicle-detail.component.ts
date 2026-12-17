@@ -76,7 +76,12 @@ import { StatusLabelPipe } from '../../pipes/status-label.pipe';
       }
 
       @if (loading()) {
-        <div class="card"><p class="empty-state">Loading vehicle details...</p></div>
+        <div class="card">
+          <p class="empty-state">
+            Loading vehicle details...<br />
+            <small>Hosted on Azure Free Tier — initial load may take 15–30 seconds while the backend and SQL Database wake up.</small>
+          </p>
+        </div>
       } @else if (vehicle(); as v) {
         <!-- Preventive Maintenance Schedules -->
         <div class="card">
